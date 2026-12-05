@@ -38,3 +38,5 @@ jobs:
         run: |
           docker push ghcr.io/amkaouche-lgtm/devops-production-v2:latest
           docker push ghcr.io/amkaouche-lgtm/devops-production-v2:${{ github.sha }}
+      - name: Deploy to Render
+        run: curl -X POST "${{ secrets.RENDER_DEPLOY_HOOK }}"
