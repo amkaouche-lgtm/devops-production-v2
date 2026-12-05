@@ -40,3 +40,15 @@ jobs:
           docker push ghcr.io/amkaouche-lgtm/devops-production-v2:${{ github.sha }}
       - name: Deploy to Render
         run: curl -X POST "${{ secrets.RENDER_DEPLOY_HOOK }}"
+      - name: Verify production website
+        run: |
+          for i in {1..18}; do
+            if curl -fsS --max-time 30 https://devops-production-v2.onrender.com | grep -q "DevOps Production v3"; then
+              echo "Production website is working!"
+              exit 0
+            fi
+            echo "Waiting for website..."
+            sleep 10
+          done
+          echo "Production verification failed"
+          exit 1
