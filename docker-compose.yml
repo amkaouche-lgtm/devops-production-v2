@@ -1,0 +1,60 @@
+services:
+  nginx:
+    image: ghcr.io/amkaouche-lgtm/devops-production-v2:latest
+    container_name: health-test
+    ports:
+      - "8080:80"
+    volumes:
+      - ./monitoring/nginx-status.conf:/etc/nginx/conf.d/status.conf:ro
+    networks:
+      - monitoring-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+
+  nginx-exporter:
+    image: nginx/nginx-prometheus-exporter:latest
+    container_name: nginx-exporter
+    command:
+      - --nginx.scrape-uri=http://health-test:8081/stub_status
+    networks:
+      - monitoring-net
+    depends_on:
+      - nginx
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus
+    container_name: prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - bd18d4013a6f393057a7a319371cb743fc9947be8f60b1dc3b9ba3cef243bc33:/prometheus
+    networks:
+      - monitoring-net
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana-data:/var/lib/grafana
+    networks:
+      - monitoring-net
+    restart: unless-stopped
+
+networks:
+  monitoring-net:
+    external: true
+
+volumes:
+  grafana-data:
+    external: true
+  bd18d4013a6f393057a7a319371cb743fc9947be8f60b1dc3b9ba3cef243bc33:
+    external: true
