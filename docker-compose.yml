@@ -49,6 +49,57 @@ services:
       - monitoring-net
     restart: unless-stopped
 
+  loki:
+    image: grafana/loki:3.7.0
+    container_name: loki
+    command:
+      - -config.file=/etc/loki/config.yml
+    volumes:
+      - ./monitoring/loki/config.yml:/etc/loki/config.yml:ro
+      - loki-data:/loki
+    networks:
+      - monitoring-net
+    restart: unless-stopped
+
+  alloy:
+    image: grafana/alloy:latest
+    container_name: alloy
+    command:
+      - run
+      - --server.http.listen-addr=0.0.0.0:12345
+      - /etc/alloy/config.alloy
+    volumes:
+      - ./monitoring/alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - monitoring-net
+    depends_on:
+      - loki
+    restart: unless-stopped
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:latest
+    container_name: cadvisor
+    privileged: true
+    ports:
+      - "8085:8080"
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker:/var/lib/docker:ro
+    networks:
+      - monitoring-net
+    restart: unless-stopped
+
+  audio-alert:
+    build: ./audio-alert
+    container_name: audio-alert
+    ports:
+      - "5000:5000"
+    networks:
+      - monitoring-net
+    restart: unless-stopped
+
 networks:
   monitoring-net:
     external: true
@@ -58,3 +109,4 @@ volumes:
     external: true
   bd18d4013a6f393057a7a319371cb743fc9947be8f60b1dc3b9ba3cef243bc33:
     external: true
+  loki-data:
